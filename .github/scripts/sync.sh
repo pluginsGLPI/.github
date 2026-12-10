@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Applies sync/settings.json and sync/branch-protection.json, enables release immutability and security features, creates or updates sync/labels.json labels, propagates sync/files/, propagates sync/files-public/ to public repositories and removes it from private ones, and removes sync/delete.txt paths in every repository tagged with the sync topic through a pull request.
+# Applies sync/settings.json and sync/branch-protection.json, enables release immutability and security features, creates or updates sync/labels.json labels, propagates sync/files/, propagates sync/files-public/ to public repositories and removes it from private ones, propagates sync/files-transifex/ to repositories with a .tx/config file, and removes sync/delete.txt paths in every repository tagged with the sync topic through a pull request.
 # This repository only gets the settings, security features and branch protection.
 # Requires a sync app installation token in GH_TOKEN (administration, contents, pull requests and workflows write access); DRY_RUN=true only prints the changes.
 set -euo pipefail
@@ -8,6 +8,8 @@ root_dir="$(cd "$(dirname "$0")/../.." && pwd)"
 files_dir="$root_dir/sync/files"
 # Only for public repositories, removed from private ones
 public_files_dir="$root_dir/sync/files-public"
+# Only for repositories synchronized with Transifex, never removed
+transifex_files_dir="$root_dir/sync/files-transifex"
 settings_file="$root_dir/sync/settings.json"
 protection_file="$root_dir/sync/branch-protection.json"
 labels_file="$root_dir/sync/labels.json"
@@ -40,6 +42,7 @@ enable_feature() {
 
 mapfile -t synced_files < <(cd "$files_dir" && find . -type f)
 mapfile -t public_files < <(cd "$public_files_dir" && find . -type f)
+mapfile -t transifex_files < <(cd "$transifex_files_dir" && find . -type f)
 repos="$(gh repo list "$owner" --topic "$topic" --no-archived --limit 1000 --json nameWithOwner --jq '.[].nameWithOwner')"
 repos="$(printf '%s\n%s\n' "$self_repo" "$repos" | awk 'NF && !seen[$0]++')"
 # The app installation bounds the sync: a public tagged repository outside it would fail every write and stop the run
@@ -172,7 +175,7 @@ while read -r repo; do
     ci_extra="$(sed '1,/db-image: "\${{ matrix.db-image }}"/d' "$repo_dir/$ci_file" 2>/dev/null || true)"
     # Keep the action references of the repository, its Dependabot updates them on every branch without conflicting with this pull request
     pins_dir="$work_dir/$name-pins"
-    for file in "${synced_files[@]}" "${public_files[@]}"; do
+    for file in "${synced_files[@]}" "${public_files[@]}" "${transifex_files[@]}"; do
         if [[ -s "$repo_dir/$file" ]]; then
             mkdir -p "$pins_dir/$(dirname "$file")"
             cp "$repo_dir/$file" "$pins_dir/$file"
@@ -186,6 +189,10 @@ while read -r repo; do
         repo_files+=("${public_files[@]}")
     else
         repo_deleted_paths+=("${public_files[@]}")
+    fi
+    if [[ -f "$repo_dir/.tx/config" ]]; then
+        cp -r "$transifex_files_dir/." "$repo_dir/"
+        repo_files+=("${transifex_files[@]}")
     fi
     for file in "${repo_files[@]}"; do
         sed -i -e "s/{PLUGIN}/${name}/g" -e "s/{GLPI_VERSION}/${glpi_version:-$default_glpi_version}/g" "$repo_dir/$file"

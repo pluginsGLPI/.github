@@ -27,9 +27,21 @@ jobs:
           set -euo pipefail
           # Random delimiter: the notes hold pull request titles, which must not end the block early
           delimiter="EOF_$(od --address-radix=n --read-bytes=16 --format=x1 /dev/urandom | tr --delete ' \n')"
+
+          # A plugin released for several GLPI versions tags each line (3.0.0+glpi11, 3.0.0+glpi12): the notes start
+          # from the latest release of the same line. Any other tag leaves the choice of the previous release to GitHub.
+          args=(-f "tag_name=${TAG_NAME}")
+          if [[ "${TAG_NAME}" =~ \+glpi[0-9]+$ ]]; then
+            previous="$(SUFFIX="${BASH_REMATCH[0]}" gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+              --jq '[.[] | select(.draft | not) | .tag_name | select(endswith(env.SUFFIX) and . != env.TAG_NAME)][0] // ""')"
+            if [[ -n "${previous}" ]]; then
+              args+=(-f "previous_tag_name=${previous}")
+            fi
+          fi
+
           {
             printf '%s\n' "body<<${delimiter}"
-            gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" --method POST -f "tag_name=${TAG_NAME}" --jq '.body'
+            gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" --method POST "${args[@]}" --jq '.body'
             printf '%s\n' "${delimiter}"
           } >> "$GITHUB_OUTPUT"
 

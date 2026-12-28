@@ -33,5 +33,80 @@
         "name": "security report",
         "color": "b60205",
         "description": "Security problem reported publicly instead of privately"
+    },
+    {
+        "name": "breaking-change",
+        "color": "b60205",
+        "description": "Breaks backward compatibility"
+    },
+    {
+        "name": "security",
+        "color": "fbca04",
+        "description": "Security fix or hardening"
+    },
+    {
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request"
+    },
+    {
+        "name": "feature",
+        "color": "a2eeef",
+        "description": "New feature"
+    },
+    {
+        "name": "fix",
+        "color": "d73a4a",
+        "description": "A bug fix"
+    },
+    {
+        "name": "bug",
+        "color": "d73a4a",
+        "description": "Something isn't working"
+    },
+    {
+        "name": "documentation",
+        "color": "0075ca",
+        "description": "Improvements or additions to documentation"
+    },
+    {
+        "name": "style",
+        "color": "e99695",
+        "description": "UI styling"
+    },
+    {
+        "name": "refactor",
+        "color": "fbca04",
+        "description": "Code refactoring, no behaviour change"
+    },
+    {
+        "name": "performance",
+        "color": "1d76db",
+        "description": "Performance improvement"
+    },
+    {
+        "name": "test",
+        "color": "0e8a16",
+        "description": "Tests only"
+    },
+    {
+        "name": "ci",
+        "color": "6b53aa",
+        "description": "CI / build pipeline"
+    },
+    {
+        "name": "build",
+        "color": "ededed",
+        "description": "Build tooling"
+    },
+    {
+        "name": "chore",
+        "color": "ededed",
+        "description": "Maintenance / housekeeping"
+    },
+    {
+        "name": "ignore-for-release",
+        "color": "000000",
+        "description": "Excluded from generated release notes"
     }
 ]
